@@ -20,3 +20,5 @@ jobs:
         run: npm test
       - name: File length
         run: node scripts/check-file-length.mjs
+      - name: File header
+        run: node scripts/check-file-header.mjs

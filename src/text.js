@@ -1,3 +1,4 @@
+// Small helpers that shape one piece of text.
 /** `text` with its first letter in upper case. */
 export function capitalize(text) {
   if (text === "") return "";
