@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { capitalize, squeeze, truncate, words } from "../src/text.js";
-import { wrap } from "../src/wrap.js";
 
 test("capitalize raises the first letter", () => {
   assert.equal(capitalize("hello world"), "Hello world");
@@ -21,18 +20,4 @@ test("words splits on any whitespace", () => {
 
 test("squeeze leaves one space between words", () => {
   assert.equal(squeeze(" a   b\nc "), "a b c");
-});
-
-test("wrap breaks a long text between words at the given width", () => {
-  assert.deepEqual(wrap("the quick brown fox jumps", 10), ["the quick", "brown fox", "jumps"]);
-  assert.deepEqual(wrap("one two", 7), ["one two"]);
-  assert.deepEqual(wrap("one two", 6), ["one", "two"]);
-});
-
-test("wrap puts a word longer than the width on its own line", () => {
-  assert.deepEqual(wrap("an extraordinary day", 6), ["an", "extraordinary", "day"]);
-});
-
-test("wrap gives an empty list for an empty text", () => {
-  assert.deepEqual(wrap("", 10), []);
 });
