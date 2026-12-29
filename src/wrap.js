@@ -1,3 +1,4 @@
+// Breaks one text into lines of a given width.
 import { words } from "./text.js";
 
 /** `text` as lines of at most `width` characters, broken only between words; a longer word gets its own line. */
