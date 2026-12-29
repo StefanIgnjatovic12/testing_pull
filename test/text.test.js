@@ -26,6 +26,7 @@ test("squeeze leaves one space between words", () => {
 test("wrap breaks a long text between words at the given width", () => {
   assert.deepEqual(wrap("the quick brown fox jumps", 10), ["the quick", "brown fox", "jumps"]);
   assert.deepEqual(wrap("one two", 7), ["one two"]);
+  assert.deepEqual(wrap("one two", 6), ["one", "two"]);
 });
 
 test("wrap puts a word longer than the width on its own line", () => {
