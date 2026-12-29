@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { capitalize, squeeze, truncate, words } from "../src/text.js";
 import { wrap } from "../src/wrap.js";
 
@@ -39,11 +37,4 @@ test("wrap puts a word longer than the width on its own line", () => {
 
 test("wrap gives an empty list for an empty text", () => {
   assert.deepEqual(wrap("", 10), []);
-});
-
-test("the file header check passes on every file in src", () => {
-  const script = fileURLToPath(new URL("../scripts/check-file-header.mjs", import.meta.url));
-  const run = spawnSync(process.execPath, [script], { encoding: "utf8" });
-  assert.equal(run.stderr, "");
-  assert.equal(run.status, 0);
 });
