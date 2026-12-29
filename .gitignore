@@ -1,0 +1,16 @@
+node_modules/
+*.jsonl.sqlite
+*.jsonl.sqlite-*
+*.jsonl.lock
+*.jsonl.recall.sqlite*
+*.jsonl.last-list.json*
+*.jsonl.watch-*
+*.jsonl.steps
+*.jsonl.runs/
+.probatio/board/
+.probatio/captures/
+test-report.xml
+floor-report.xml
+# Installed by probatio on each machine.
+.claude/
+AGENTS.md

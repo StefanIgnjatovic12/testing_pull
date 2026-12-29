@@ -1,0 +1,198 @@
+# probatio.toml: every setting probatio reads, each line saying what it changes for you.
+# A line starting with # is off: move the # from one option's line to another's to switch.
+
+schema_version = 1          # The version of this file's format, so a newer probatio never misreads it; 1 is the only one
+check_timeout_minutes = 30  # How many minutes one test run may take before probatio stops it and records it red as hung
+                            # More: a slow suite is never cut off, but a hung run holds its turn that long.
+                            # Fewer: a hung run frees its turn sooner, but a slow suite may be cut off and read red.
+question_wait = 10          # How many minutes a question a parallel session waits on stays open before the run takes its stated default
+                            # More: more time to answer yourself, while the waiting ticket sits idle.
+                            # Fewer: tickets wait less, but a default may be taken before you read the question; 0 takes it at once.
+
+
+# ── Tests ───────────────────────────────────────────────────────
+
+[checks.test]
+command = "node --test --test-reporter=junit --test-reporter-destination=test-report.xml" # The full command for this check; probatio runs it and reads its exit code
+junit_report = "test-report.xml"                                 # The JUnit XML file the command writes, so each test a ticket names is found by name; without one only the exit code is read
+# command_for_changes = "npx vitest related {paths} --run"       # A command that runs only the tests related to a ticket's files, {paths}, so a gate finishes sooner
+# full_run_when_changed = ["package.json", "package-lock.json"]  # Files whose change makes a gate run the full command instead of the related tests
+# always_run = ["test/setup.ts"]                                 # Test files every related-tests run also runs, whatever the change touched
+
+# When the full command runs over tickets whose gates ran only the related tests
+# runs = "every-ticket"  # after every ticket
+runs = "end-of-batch"    # at the end of each batch of tickets
+# runs = "end-of-goal"   # only before a goal is marked finished
+
+# The automatic scan's check, which runs probatio's own rules over a ticket's files
+[checks.floor.members.pattern]
+command = "probatio recheck --scope path:{path} --case {case} --report floor-report.xml"
+junit_report = "floor-report.xml"
+
+# [checks.lint]
+# members = { eslint = { command = "npx eslint ." }, tsc = { command = "npx tsc --noEmit" } }  # Several named commands under one check, each with its own command and report; a ticket names one as <check>.<member>
+
+# [test_types]
+# end-to-end = ["e2e/**"]                     # Globs for test files that are end-to-end tests; a file matching neither list is a unit test
+# integration = ["**/*.integration.test.ts"]  # Globs for test files that are integration tests
+
+
+# ── UI checks ───────────────────────────────────────────────────
+
+[ui_checks]
+# Who takes a check only a person can judge, such as a screen or an animation
+# Steps: https://stefanignjatovic12.github.io/probatio/guides/checks-a-person-runs/
+by = "agent-then-me"  # your agent checks first, and you still see every result
+# by = "agent"        # your agent checks and records the result itself
+# by = "me"           # you take every such check yourself, from the steps probatio prints
+
+# [fixture]
+# setup = "psql -f fixtures/seed.sql"     # A command that puts the app in the state a person's check needs; probatio prints it with the steps and never runs it
+                                          # Steps: https://stefanignjatovic12.github.io/probatio/guides/checks-a-person-runs/
+# restore = "psql -f fixtures/reset.sql"  # A command that undoes setup; declare both or neither
+
+
+# ── Landing ─────────────────────────────────────────────────────
+
+[landing]
+# Where finished work goes
+# to = "main"          # it is merged straight into main
+to = "pull-request"    # its branch is pushed and opened as a pull request
+
+
+# ── Parallel sessions ───────────────────────────────────────────
+
+[parallel]
+# How parallel sessions on this machine are kept apart
+# Steps: https://stefanignjatovic12.github.io/probatio/harnesses/setting-up/
+isolation = "worktree"          # each works in its own folder copy of the repo
+# isolation = "docker-sandbox"  # each runs inside its own Docker Sandbox
+
+sessions_at_once = 8                           # How many parallel sessions this machine runs at once
+                                               # More: more tickets are worked at once, but each session gets less of the machine.
+                                               # Fewer: each session runs faster, but a run of many tickets takes longer.
+test_runs_at_once = 2                          # How many test runs this machine runs at once, across every worktree and repo; the rest wait their turn
+                                               # More: more test runs finish side by side, but each is slower and a heavy suite can starve the machine.
+                                               # Fewer: each test run is quick, but gates and landings wait longer for their turn.
+tickets_per_session = 3                        # How many tickets one parallel session works before the rest go to a fresh session
+                                               # More: fewer sessions to start, but each session's context grows longer.
+                                               # Fewer: each session stays small and sharp, but more sessions start one after another.
+worktree_folder = "../testing_pull-worktrees"  # The folder, relative to the repo, where each parallel session's copy of the repo is made
+                                               # Steps: https://stefanignjatovic12.github.io/probatio/harnesses/setting-up/
+
+# What happens to the folders parallel sessions and scans leave behind once nothing needs them
+cleanup = "delete"  # they are deleted, with one line saying so
+# cleanup = "list"  # nothing is deleted; probatio lists what it would delete
+
+# install = "npm ci"  # The command a fresh copy of the repo installs its dependencies with, such as npm ci
+keep_env = []         # Environment variables passed into a parallel session beyond the built-in list
+stop_landing_on = []  # Paths whose change stops a landing until you pass it, beyond the built-in list
+account = "default"   # The account label of the login sessions run under; probatio never logs in, and machines on one login share a label and pause together when it reaches its usage limit
+
+# [[machines]]
+# name = "box"             # Another machine's name, as runs and messages show it
+                           # Steps: https://stefanignjatovic12.github.io/probatio/harnesses/setting-up/
+# sessions_at_once = 2     # How many parallel sessions the machine runs at once
+                           # More: more tickets are worked at once, but each session gets less of the machine.
+                           # Fewer: each session runs faster, but a run of many tickets takes longer.
+# test_slots = 2           # How many test runs the machine runs at once
+                           # More: more test runs finish side by side, but each is slower and a heavy suite can starve the machine.
+                           # Fewer: each test run is quick, but gates and landings wait longer for their turn.
+# account = "default"      # The account label of the login sessions run under; probatio never logs in, and machines on one login share a label and pause together when it reaches its usage limit
+
+# How sessions on the machine are kept apart
+# isolation = "docker-sandbox"  # each runs inside its own Docker Sandbox
+# isolation = "none"            # each runs straight on the machine
+
+# orca_environment = "box"        # The name Orca lists for the machine's Orca server, so its sessions open through Orca; set with orca_folder
+# orca_folder = "/home/me/repos"  # The folder on the machine added once in Orca's app, where its sessions open
+
+# The operating system the machine's sessions run on, so a ticket whose tests need one goes there; a sandbox is always linux, and a machine naming none gets no such ticket
+# os = "linux"   # Linux
+# os = "darwin"  # macOS
+# os = "win32"   # Windows
+
+[session_wrap_up]
+# How large, in tokens, a session building tickets may grow before it ends its batch and a fresh one carries on; it applies only to sessions that build tickets
+after_tokens = 200000   # More: a session keeps its context longer, but its work can get sloppier late on.
+                        # Fewer: sessions stay sharp, but hand over to a fresh one more often.
+# after_tokens = "off"  # a session is never told to stop for its size
+
+
+# How many tickets a session building tickets closes before it ends its batch, on an agent whose context size cannot be read; it applies only to sessions that build tickets
+after_tickets = 5        # More: a session keeps its context longer, but its work can get sloppier late on.
+                         # Fewer: sessions stay sharp, but hand over to a fresh one more often.
+# after_tickets = "off"  # a session is never told to stop for how many tickets it closed
+
+
+# ── Review ──────────────────────────────────────────────────────
+
+[automatic_scan]
+rules = { source = "semgrep-rules", ref = "a84ff9cc2453ca91d581380de4b8b3f272f6f4be" }                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          # Where the automatic scan's rules come from: a pinned semgrep-rules commit, or a local folder
+skip_rule_sets = ["rules/javascript/ajv", "rules/javascript/angular", "rules/javascript/apollo", "rules/javascript/argon2", "rules/javascript/aws-lambda", "rules/javascript/bluebird", "rules/javascript/chrome-remote-interface", "rules/javascript/express", "rules/javascript/fbjs", "rules/javascript/grpc", "rules/javascript/intercom", "rules/javascript/jose", "rules/javascript/jquery", "rules/javascript/jsonwebtoken", "rules/javascript/jwt-simple", "rules/javascript/monaco-editor", "rules/javascript/node-expat", "rules/javascript/passport-jwt", "rules/javascript/phantom", "rules/javascript/playwright", "rules/javascript/puppeteer", "rules/javascript/react", "rules/javascript/sandbox", "rules/javascript/sax", "rules/javascript/sequelize", "rules/javascript/serialize-javascript", "rules/javascript/shelljs", "rules/javascript/thenify", "rules/javascript/vm2", "rules/javascript/vue", "rules/javascript/wkhtmltoimage", "rules/javascript/wkhtmltopdf", "rules/javascript/xml2json", "rules/typescript/angular", "rules/typescript/aws-cdk", "rules/typescript/mcp", "rules/typescript/nestjs", "rules/typescript/react"]  # Rule sets the automatic scan skips, such as the ones for libraries the project does not use
+
+[review]
+skip_files = []  # Files and folders every review leaves out, such as vendored code
+
+# [code_index]
+# tool = "tree-sitter"  # Where a review finds callers: "tree-sitter" is the code map, on by default, and "off" turns it off
+
+[security_audit]
+image = "node:24"  # The Docker image a security audit runs your code in; with none named, the audit runs none of your code
+
+
+# ── Models ──────────────────────────────────────────────────────
+
+# [models.claude]
+# implementer = "opus"    # The model the session building tickets runs on; unset, it runs on the session's own model
+# reviewer = "opus"       # The model the reviewer of each ticket's change runs on
+# test_validity = "opus"  # The model that checks a ticket's test before any code is written
+
+
+# ── Commits ─────────────────────────────────────────────────────
+
+[commits]
+# The shape of the commit messages your agent writes
+style = "conventional"    # Conventional Commits, such as feat(cli): add --json
+# style = "plain"         # a plain sentence
+
+# example = "feat(cli): add --json"  # A commit message in your repo's style, whose shape your agent copies
+
+# Whether your agent's commits end with its co-author line
+# attribution = true  # they end with the agent's co-author line
+attribution = false   # they carry no co-author line
+
+
+# ── Prototypes ──────────────────────────────────────────────────
+
+[prototype]
+rules_off = []                           # Rules a prototype's check round switches off, by their names in the prototype catalogue
+rules_on = []                            # Rules that are off by default which a prototype's check round switches on
+# component_folders = ["components/ui"]  # The folders your shared UI components live in, which probatio components lists
+
+
+# ── probatio's own files ────────────────────────────────────────
+
+[setup]
+# First-use offers you said no to, so they are never made again
+setup_declined = []                                # every first-use offer is still made
+# setup_declined = ["floor-rules"]                 # never offer to fetch the automatic scan's rules
+# setup_declined = ["test-report"]                 # never offer to set up a JUnit test report
+# setup_declined = ["floor-rules", "test-report"]  # make neither offer
+
+
+# Your answer to whether cards show in the chat, kept so setup asks once; answer again with probatio setup --cards, since a change here alone turns nothing on or off
+# cards = "yes"  # setup added the cards' entry to your app's settings, or printed it for you to add
+# cards = "no"   # your app's settings are left alone, and the chat shows text
+
+[ledger]
+path = ".probatio/ledger.jsonl"  # Where the ledger lives, relative to the repo root; it must end in .jsonl
+
+[skills]
+path = "skills"  # The folder probatio skills reads, relative to where you run it
+
+[labels]
+extra_ticket_labels = []  # Ticket label names allowed beyond the built-in set
+
+# [recall]
+# harnesses = ["claude"]  # Which agents' saved sessions recall reads; one left off is never opened, and unset reads them all
